@@ -3,664 +3,616 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-    <title>paper-js physics lab</title>
-
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-
+    <title>paper-js — 2D Physics Lab</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
     <style>
       * {
         box-sizing: border-box;
       }
 
       :root {
-        --bg: #0b0e13;
-
-        --panel: rgba(15, 18, 24, 0.72);
-
-        --surface: rgba(255, 255, 255, 0.03);
-
-        --border: rgba(255, 255, 255, 0.05);
-
-        --text: #f5f7fb;
-
-        --muted: #8e99ab;
-
-        --accent: #93a7ff;
-
-        --shadow: 0 20px 60px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.02);
-
-        --transition: 180ms cubic-bezier(0.4, 0, 0.2, 1);
+        --bg: #0b0e14;
+        --panel: rgba(14, 17, 23, 0.72);
+        --panel-hover: rgba(255, 255, 255, 0.08);
+        --border: rgba(255, 255, 255, 0.08);
+        --border-strong: rgba(255, 255, 255, 0.14);
+        --text: #f3f6fc;
+        --muted: #8b95a7;
+        --accent: #8ba4ff;
+        --accent-soft: rgba(139, 164, 255, 0.16);
+        --accent-border: rgba(139, 164, 255, 0.34);
+        --shadow: 0 18px 48px rgba(0, 0, 0, 0.36);
+        --transition: 160ms cubic-bezier(0.22, 1, 0.36, 1);
       }
 
+      html,
       body {
         margin: 0;
+        width: 100%;
+        height: 100%;
         overflow: hidden;
-
-        background: radial-gradient(circle at top, rgba(147, 167, 255, 0.06), transparent 35%), #0b0e13;
-
+        background: var(--bg);
         color: var(--text);
-
         font-family:
-          Inter,
+          "Plus Jakarta Sans",
           system-ui,
           -apple-system,
           BlinkMacSystemFont,
           "Segoe UI",
           sans-serif;
+        -webkit-font-smoothing: antialiased;
       }
 
       canvas {
         position: fixed;
         inset: 0;
-
         width: 100vw;
         height: 100vh;
-
         display: block;
-
         touch-action: none;
+        cursor: grab;
       }
 
-      .topbar,
-      .panel,
-      .stats {
+      body[data-tool="grab"] canvas:active {
+        cursor: grabbing;
+      }
+
+      body[data-tool="box"] canvas,
+      body[data-tool="circle"] canvas,
+      body[data-tool="ramp"] canvas,
+      body[data-tool="blast"] canvas {
+        cursor: crosshair;
+      }
+
+      .surface {
         position: fixed;
-
         z-index: 20;
-
         background: var(--panel);
-
         border: 1px solid var(--border);
-
         backdrop-filter: blur(14px);
-
+        -webkit-backdrop-filter: blur(14px);
         box-shadow: var(--shadow);
       }
 
-      /* ======================================= */
-
+      /* Top Bar */
       .topbar {
-        top: 18px;
-        left: 18px;
-        right: 18px;
-
-        min-height: 68px;
-
+        top: 16px;
+        left: 16px;
+        right: 16px;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 18px;
-
-        padding: 14px 18px;
-
-        border-radius: 22px;
-
-        animation: topbar-enter 0.5s ease;
-      }
-
-      @keyframes topbar-enter {
-        from {
-          opacity: 0;
-          transform: translateY(-10px);
-        }
-
-        to {
-          opacity: 1;
-          transform: translateY(0);
-        }
+        gap: 16px;
+        padding: 10px 14px;
+        border-radius: 16px;
       }
 
       .brand {
         display: flex;
         align-items: center;
-        gap: 12px;
-
-        min-width: 140px;
-
+        gap: 10px;
+        padding-left: 4px;
         font-weight: 700;
-
-        font-size: 15px;
-
-        letter-spacing: -0.03em;
+        font-size: 14px;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
       }
 
-      .brand::before {
-        content: "";
-
-        width: 10px;
-        height: 10px;
-
+      .brand-dot {
+        width: 8px;
+        height: 8px;
         border-radius: 999px;
-
         background: var(--accent);
-
-        box-shadow: 0 0 16px rgba(147, 167, 255, 0.6);
-      }
-
-      .brand-mark {
-        display: none;
+        box-shadow: 0 0 14px rgba(139, 164, 255, 0.75);
       }
 
       .toolbar {
         display: flex;
         align-items: center;
-        gap: 10px;
-
+        gap: 8px;
         flex-wrap: wrap;
       }
 
-      /* ======================================= */
+      .divider {
+        width: 1px;
+        height: 20px;
+        background: var(--border);
+        margin: 0 2px;
+      }
 
       select,
       button {
-        height: 40px;
-
-        border-radius: 12px;
-
+        height: 34px;
+        border-radius: 10px;
         border: 1px solid var(--border);
-
         background: rgba(255, 255, 255, 0.035);
-
         color: var(--text);
-
         font: inherit;
-
-        transition: var(--transition);
+        font-size: 13px;
+        font-weight: 500;
+        transition:
+          background var(--transition),
+          border-color var(--transition),
+          color var(--transition),
+          transform var(--transition);
       }
 
       select {
-        min-width: 220px;
-
-        padding: 0 14px;
-
+        padding: 0 12px;
+        min-width: 176px;
         outline: none;
+        cursor: pointer;
+      }
+
+      select option {
+        background: #12161f;
+        color: var(--text);
       }
 
       button {
-        padding: 0 15px;
-
+        padding: 0 12px;
         cursor: pointer;
-
-        font-weight: 600;
-
-        letter-spacing: -0.01em;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
       }
 
       button:hover,
       select:hover {
-        background: rgba(255, 255, 255, 0.06);
-
-        border-color: rgba(255, 255, 255, 0.08);
-
-        transform: translateY(-1px);
+        background: var(--panel-hover);
+        border-color: var(--border-strong);
       }
 
-      button.primary {
-        background: rgba(147, 167, 255, 0.16);
-
-        border-color: rgba(147, 167, 255, 0.18);
-
-        color: white;
+      button.active {
+        background: var(--accent-soft);
+        border-color: var(--accent-border);
+        color: #ffffff;
       }
 
-      /* ======================================= */
-
+      /* Collapsible Inspector Drawer */
       .panel {
-        top: 102px;
-        left: 18px;
-
-        width: 320px;
-
-        max-height: calc(100vh - 150px);
-
-        overflow: auto;
-
-        padding: 20px;
-
-        border-radius: 26px;
-
+        top: 78px;
+        right: 16px;
+        width: 300px;
+        max-height: calc(100vh - 156px);
+        overflow-y: auto;
+        padding: 18px;
+        border-radius: 16px;
         transition:
-          opacity 220ms ease,
-          transform 220ms ease;
-
-        animation: panel-enter 0.45s ease;
-      }
-
-      @keyframes panel-enter {
-        from {
-          opacity: 0;
-          transform: translateY(14px);
-        }
-
-        to {
-          opacity: 1;
-          transform: translateY(0);
-        }
-      }
-
-      .panel::-webkit-scrollbar {
-        width: 6px;
-      }
-
-      .panel::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.08);
-
-        border-radius: 999px;
+          opacity var(--transition),
+          transform var(--transition);
       }
 
       .panel.hidden {
         opacity: 0;
-
         pointer-events: none;
-
-        transform: translateY(14px) scale(0.98);
+        transform: translateY(-8px) scale(0.98);
       }
 
-      /* ======================================= */
+      .panel::-webkit-scrollbar {
+        width: 5px;
+      }
+
+      .panel::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 999px;
+      }
+
+      .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+      }
+
+      .panel-title {
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .icon-btn {
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        justify-content: center;
+        border-radius: 8px;
+        color: var(--muted);
+      }
 
       .section {
         display: grid;
-
-        gap: 14px;
-
-        padding: 18px 0;
-
-        border-top: 1px solid rgba(255, 255, 255, 0.04);
-      }
-
-      .section:first-child {
-        padding-top: 0;
-
-        border-top: 0;
+        gap: 12px;
+        padding: 14px 0;
+        border-top: 1px solid var(--border);
       }
 
       .section-title {
         font-size: 11px;
-
-        font-weight: 700;
-
-        letter-spacing: 0.12em;
-
+        font-weight: 600;
+        letter-spacing: 0.08em;
         text-transform: uppercase;
-
-        color: var(--muted);
-      }
-
-      label {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-
-        font-size: 13px;
-
         color: var(--muted);
       }
 
       .control {
         display: grid;
-        gap: 8px;
+        gap: 6px;
       }
 
       .control-row {
         display: flex;
         align-items: center;
         justify-content: space-between;
-      }
-      .close {
-        position: absolute;
-        right: 0px;
-        top: 0px;
+        font-size: 12px;
+        color: var(--muted);
       }
 
       .control-row span {
-        font-size: 12px;
-
-        color: white;
-
+        color: var(--text);
         font-weight: 600;
-
         font-variant-numeric: tabular-nums;
       }
 
       input[type="range"] {
         width: 100%;
-
+        margin: 0;
         accent-color: var(--accent);
+        cursor: pointer;
       }
 
-      input[type="checkbox"] {
-        width: 15px;
-        height: 15px;
-
-        accent-color: var(--accent);
+      .toggle-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px 12px;
       }
 
-      /* ======================================= */
-
-      .stats {
-        bottom: 18px;
-
-        left: 50%;
-
-        transform: translateX(-50%);
-
-        min-height: 42px;
-
+      .toggle-item {
         display: flex;
         align-items: center;
-        gap: 16px;
-
-        padding: 0 18px;
-
-        border-radius: 999px;
-
-        background: rgba(12, 15, 20, 0.62);
-
-        backdrop-filter: blur(10px);
-
-        animation: stats-enter 0.55s ease;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12px;
+        color: var(--muted);
+        cursor: pointer;
       }
 
-      @keyframes stats-enter {
-        from {
-          opacity: 0;
-          transform: translateX(-50%) translateY(-8px);
-        }
-
-        to {
-          opacity: 1;
-          transform: translateX(-50%) translateY(0);
-        }
+      .toggle-item input[type="checkbox"] {
+        width: 14px;
+        height: 14px;
+        margin: 0;
+        accent-color: var(--accent);
+        cursor: pointer;
       }
 
-      .stats.hidden {
-        opacity: 0;
+      .full-btn {
+        width: 100%;
+        justify-content: center;
+      }
 
-        pointer-events: none;
+      /* Floating Bottom Tool Dock */
+      .tool-dock {
+        bottom: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px;
+        border-radius: 14px;
+      }
 
-        transform: translateX(-50%) translateY(-12px);
+      .tool-btn {
+        height: 36px;
+        padding: 0 12px;
+        border-radius: 10px;
+        border-color: transparent;
+        background: transparent;
+        color: var(--muted);
+      }
+
+      .tool-btn:hover {
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.05);
+        border-color: transparent;
+      }
+
+      .tool-btn.active {
+        background: var(--accent-soft);
+        border-color: var(--accent-border);
+        color: #ffffff;
+      }
+
+      .tool-btn svg {
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+      }
+
+      .kbd {
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--muted);
+        opacity: 0.75;
+        padding: 1px 5px;
+        border-radius: 5px;
+        background: rgba(255, 255, 255, 0.05);
+      }
+
+      .tool-btn.active .kbd {
+        color: #dbe4ff;
+        background: rgba(255, 255, 255, 0.12);
+      }
+
+      /* Slim Metrics Pill */
+      .stats {
+        bottom: 16px;
+        right: 16px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        height: 38px;
+        padding: 0 14px;
+        border-radius: 12px;
       }
 
       .stat {
         display: flex;
         align-items: center;
-        gap: 7px;
+        gap: 5px;
+        font-size: 11px;
       }
 
       .stat span {
-        font-size: 11px;
-
         color: var(--muted);
-
-        letter-spacing: 0.02em;
       }
 
       .stat strong {
-        font-size: 12px;
-
-        font-weight: 700;
-
-        color: white;
-
+        color: var(--text);
+        font-weight: 600;
         font-variant-numeric: tabular-nums;
-
-        font-feature-settings: "tnum";
-
-        text-rendering: geometricPrecision;
-
-        -webkit-font-smoothing: antialiased;
       }
 
-      /* ======================================= */
+      @media (max-width: 960px) {
+        .stats {
+          bottom: 70px;
+          right: auto;
+          left: 50%;
+          transform: translateX(-50%);
+        }
+      }
 
-      @media (max-width: 780px) {
+      @media (max-width: 720px) {
         .topbar {
           flex-direction: column;
-
-          align-items: flex-start;
+          align-items: stretch;
+          gap: 10px;
         }
 
         .toolbar {
-          width: 100%;
+          justify-content: space-between;
         }
 
         select {
-          min-width: 100%;
+          flex: 1;
+          min-width: 140px;
         }
 
         .panel {
-          width: calc(100vw - 36px);
-
-          max-height: 48vh;
+          top: 122px;
+          left: 16px;
+          right: 16px;
+          width: auto;
+          max-height: 46vh;
         }
 
-        .stats {
-          top: auto;
+        .tool-btn .kbd {
+          display: none;
+        }
 
-          bottom: 18px;
-
-          width: calc(100vw - 36px);
-
-          justify-content: center;
-
-          flex-wrap: wrap;
+        .tool-btn {
+          padding: 0 9px;
+          font-size: 12px;
         }
       }
     </style>
   </head>
 
-  <body>
+  <body data-tool="grab">
     <canvas id="game"></canvas>
 
-    <header class="topbar">
+    <header class="topbar surface">
       <div class="brand">
-        <div class="brand-mark"></div>
+        <span class="brand-dot"></span>
         <span>paper-js</span>
       </div>
 
       <div class="toolbar">
         <select id="scene-select" aria-label="Scene">
-          <option value="sandbox">Physics Sandbox</option>
-
-          <option value="constraints">Constraint Playground</option>
-          <option value="particles">Particle Playground</option>
-          <option value="stress">Collision Stress Test</option>
-          <option value="gravity-well">Gravity Well</option>
+          <option value="ocean">Sine-Wave Ocean</option>
+          <option value="box-stack">Box Stack</option>
+          <option value="dominos">Domino Chain</option>
+          <option value="plinko">Plinko Board</option>
+          <option value="sandbox">Sandbox</option>
+          <option value="stress">Stress Test</option>
         </select>
 
-        <button class="primary" id="spawn">Create</button>
+        <div class="divider"></div>
 
-        <button id="reload">Restart</button>
+        <button id="play-pause" title="Play / Pause (Space)">Pause</button>
+        <button id="step" title="Step Frame (S)">Step</button>
+        <button id="reload" title="Reset Scene (R)">Reset</button>
 
-        <button id="toggle-panel">Controls</button>
+        <div class="divider"></div>
 
-        <button id="toggle-stats">Metrics</button>
+        <button id="debug-toggle" title="Toggle Debug Overlay (D)">Debug</button>
+        <button id="toggle-panel" title="Toggle Inspector">Inspector</button>
       </div>
     </header>
 
-    <aside class="panel">
-      <div class="section">
-        <span id="back-btn">
-          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M15 18l-6-6 6-6" />
+    <aside class="panel surface hidden" aria-label="Inspector">
+      <div class="panel-header">
+        <span class="panel-title">Inspector</span>
+        <button id="close-panel" class="icon-btn" aria-label="Close Inspector">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12" />
           </svg>
-        </span>
-        <div class="section-title">Simulation</div>
+        </button>
+      </div>
 
-        <label>
-          <span>Pause</span>
-          <input type="checkbox" id="pause-toggle" />
-        </label>
+      <div class="section">
+        <div class="section-title">Physics</div>
 
         <div class="control">
           <div class="control-row">
-            <label for="timescale-slider"> Time Scale </label>
-
-            <span id="timescale-val"> 1.00x </span>
+            <label for="gravity-slider">Gravity Y</label>
+            <span id="gravity-val">981</span>
           </div>
-
-          <input type="range" id="timescale-slider" min="10" max="150" value="100" />
-        </div>
-
-        <div class="control">
-          <div class="control-row">
-            <label for="gravity-slider"> Gravity </label>
-
-            <span id="gravity-val"> 981 </span>
-          </div>
-
           <input type="range" id="gravity-slider" min="-1400" max="1800" value="981" />
         </div>
 
         <div class="control">
           <div class="control-row">
-            <label for="solver-slider"> Solver Iterations </label>
-
-            <span id="solver-val"> 8 </span>
+            <label for="bounce-slider">Restitution</label>
+            <span id="bounce-val">0.50</span>
           </div>
-
-          <input type="range" id="solver-slider" min="1" max="20" value="8" />
-        </div>
-      </div>
-
-      <div class="section">
-        <div class="section-title">Material</div>
-
-        <div class="control">
-          <div class="control-row">
-            <label for="friction-slider"> Friction </label>
-
-            <span id="friction-val"> 0.40 </span>
-          </div>
-
-          <input type="range" id="friction-slider" min="0" max="100" value="40" />
-        </div>
-
-        <div class="control">
-          <div class="control-row">
-            <label for="bounce-slider"> Restitution </label>
-
-            <span id="bounce-val"> 0.50 </span>
-          </div>
-
           <input type="range" id="bounce-slider" min="0" max="100" value="50" />
         </div>
 
         <div class="control">
           <div class="control-row">
-            <label for="particle-count-slider"> Scene Count </label>
-
-            <span id="particle-count"> 80 </span>
+            <label for="friction-slider">Friction</label>
+            <span id="friction-val">0.40</span>
           </div>
+          <input type="range" id="friction-slider" min="0" max="100" value="40" />
+        </div>
 
-          <input type="range" id="particle-count-slider" min="10" max="360" value="80" />
+        <div class="control">
+          <div class="control-row">
+            <label for="timescale-slider">Time Scale</label>
+            <span id="timescale-val">1.00x</span>
+          </div>
+          <input type="range" id="timescale-slider" min="10" max="150" value="100" />
+        </div>
+
+        <div class="control">
+          <div class="control-row">
+            <label for="solver-slider">Solver Iterations</label>
+            <span id="solver-val">14</span>
+          </div>
+          <input type="range" id="solver-slider" min="2" max="24" value="14" />
         </div>
       </div>
 
       <div class="section">
-        <div class="section-title">Debug</div>
-
-        <label>
-          <span>Debug Overlay</span>
-          <input type="checkbox" id="debug-toggle" />
-        </label>
-
-        <label>
-          <span>Velocity</span>
-          <input type="checkbox" id="show-vel" checked />
-        </label>
-
-        <label>
-          <span>Bounds</span>
-          <input type="checkbox" id="show-aabb" checked />
-        </label>
-
-        <label>
-          <span>Contacts</span>
-          <input type="checkbox" id="show-contacts" checked />
-        </label>
-
-        <label>
-          <span>Normals</span>
-          <input type="checkbox" id="show-normals" checked />
-        </label>
-
-        <label>
-          <span>Grid</span>
-          <input type="checkbox" id="show-grid" />
-        </label>
-
-        <label>
-          <span>Sleeping</span>
-          <input type="checkbox" id="show-sleeping" checked />
-        </label>
+        <div class="section-title">Debug Overlays</div>
+        <div class="toggle-grid">
+          <label class="toggle-item">
+            <span>Contacts</span>
+            <input type="checkbox" id="show-contacts" checked />
+          </label>
+          <label class="toggle-item">
+            <span>Normals</span>
+            <input type="checkbox" id="show-normals" checked />
+          </label>
+          <label class="toggle-item">
+            <span>Bounds / AABB</span>
+            <input type="checkbox" id="show-aabb" checked />
+          </label>
+          <label class="toggle-item">
+            <span>Spatial Grid</span>
+            <input type="checkbox" id="show-grid" />
+          </label>
+          <label class="toggle-item">
+            <span>Velocity</span>
+            <input type="checkbox" id="show-vel" checked />
+          </label>
+          <label class="toggle-item">
+            <span>Sleep Tint</span>
+            <input type="checkbox" id="show-sleeping" checked />
+          </label>
+        </div>
       </div>
 
       <div class="section">
-        <div class="section-title">Entity</div>
-
-        <button id="delete-selected">Delete Held Body</button>
-
-        <button id="clear">Reload Scene</button>
+        <div class="section-title">World</div>
+        <button id="clear-bodies" class="full-btn">Clear Bodies</button>
       </div>
     </aside>
 
-    <footer class="stats">
+    <nav class="tool-dock surface" aria-label="Tools">
+      <button class="tool-btn active" data-tool="grab" title="Grab & Fling (1)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 11V6a2 2 0 0 0-4 0v4" />
+          <path d="M14 10V4a2 2 0 0 0-4 0v6" />
+          <path d="M10 10.5V6a2 2 0 0 0-4 0v8" />
+          <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-5.9-2.5L3.3 16a2 2 0 0 1 2.8-2.8L8 15" />
+        </svg>
+        <span>Grab</span>
+        <span class="kbd">1</span>
+      </button>
+
+      <button class="tool-btn" data-tool="box" title="Spawn Box — click or drag to size (2)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+          <rect x="4" y="4" width="16" height="16" rx="2" />
+        </svg>
+        <span>Box</span>
+        <span class="kbd">2</span>
+      </button>
+
+      <button class="tool-btn" data-tool="circle" title="Spawn Circle — click or drag radius (3)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="8" />
+        </svg>
+        <span>Circle</span>
+        <span class="kbd">3</span>
+      </button>
+
+      <button class="tool-btn" data-tool="ramp" title="Draw Static Ramp — click and drag (4)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M4 17 20 7" />
+        </svg>
+        <span>Ramp</span>
+        <span class="kbd">4</span>
+      </button>
+
+      <button class="tool-btn" data-tool="blast" title="Radial Shockwave Impulse (5)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1" />
+        </svg>
+        <span>Blast</span>
+        <span class="kbd">5</span>
+      </button>
+    </nav>
+
+    <footer class="stats surface" aria-label="Simulation Metrics">
       <div class="stat">
         <span>FPS</span>
         <strong id="fps">60</strong>
       </div>
-
       <div class="stat">
-        <span>Entities</span>
-        <strong id="entity-count">0</strong>
+        <span>Awake</span>
+        <strong id="awake-count">0</strong>
       </div>
-
+      <div class="stat">
+        <span>Sleep</span>
+        <strong id="sleep-count">0</strong>
+      </div>
       <div class="stat">
         <span>Contacts</span>
         <strong id="collision-count">0</strong>
       </div>
-
       <div class="stat">
-        <span>Pairs</span>
-        <strong id="pair-count">0</strong>
-      </div>
-
-      <div class="stat">
-        <span>Steps</span>
-        <strong id="step-count">0</strong>
-      </div>
-
-      <div class="stat">
-        <span>State</span>
-        <strong id="sim-state">Running</strong>
+        <span>Entities</span>
+        <strong id="entity-count">0</strong>
       </div>
     </footer>
-
-    <script>
-      const panel = document.querySelector(".panel");
-
-      const stats = document.querySelector(".stats");
-
-      const togglePanel = document.getElementById("toggle-panel");
-
-      const toggleStats = document.getElementById("toggle-stats");
-
-      togglePanel.addEventListener("click", () => {
-        panel.classList.toggle("hidden");
-      });
-
-      toggleStats.addEventListener("click", () => {
-        stats.classList.toggle("hidden");
-      });
-
-      const backbtn = document.getElementById("back-btn");
-      backbtn.addEventListener("click", () => {
-        panel.classList.toggle("hidden");
-      });
-    </script>
 
     <script type="module" src="/src/main.ts"></script>
   </body>
