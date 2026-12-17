@@ -37,7 +37,33 @@ export class Vector2D {
     return this;
   }
   lengthSq(): number {
-    return this.length() * this.length();
+    return this.x * this.x + this.y * this.y;
+  }
+
+  static add(a: Vector2D, b: Vector2D): Vector2D {
+    return new Vector2D(a.x + b.x, a.y + b.y);
+  }
+
+  static sub(a: Vector2D, b: Vector2D): Vector2D {
+    return new Vector2D(a.x - b.x, a.y - b.y);
+  }
+
+  static scale(v: Vector2D, s: number): Vector2D {
+    return new Vector2D(v.x * s, v.y * s);
+  }
+
+  static dot(a: Vector2D, b: Vector2D): number {
+    return a.x * b.x + a.y * b.y;
+  }
+
+  static cross(a: Vector2D, b: Vector2D): number {
+    return a.x * b.y - a.y * b.x;
+  }
+
+  static distSq(a: Vector2D, b: Vector2D): number {
+    const dx = a.x - b.x;
+    const dy = a.y - b.y;
+    return dx * dx + dy * dy;
   }
 
   normalize() {

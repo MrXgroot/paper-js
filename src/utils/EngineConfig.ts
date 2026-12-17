@@ -17,7 +17,7 @@ export const EngineConfig = {
     timeScale: 1,
   },
   physics: {
-    solverIterations: 8,
+    solverIterations: 14,
     gravityX: 0,
     gravityY: 981,
     friction: 0.4,
@@ -27,11 +27,11 @@ export const EngineConfig = {
     sleepLinearThreshold: 2,
     sleepAngularThreshold: 0.05,
     sleepTimeThreshold: 0.5,
-    dragStiffness: 42,
-    dragDamping: 8,
+    dragStiffness: 64,
+    dragDamping: 11,
   },
   world: {
-    particleCount: 80,
-    scene: "sandbox",
+    particleCount: 60,
+    scene: "ocean",
   },
 };
